@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para mi Reina, Nai ❄️</title>
+  <style>
+    :root {
+      --sky-top: #cfe9f7;
+      --sky-mid: #4e9bc7;
+      --sky-deep: #15436e;
+      --sky-night: #061830;
+      --ice-white: #f2fbff;
+      --star-gold: #fff4c2;
+      --accent-blue: #7fd1ff;
+      --card-bg: rgba(9, 29, 56, 0.56);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: var(--ice-white);
+      background: var(--sky-night);
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* ==========================================
+       1. CIELO, ESTRELLAS, NIEVE Y BOSQUE NEVADO
+       ========================================== */
+    #sky-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -5;
+      background: linear-gradient(180deg, #9ed0ea 0%, #4e9bc7 34%, #184e77 72%, #071932 100%);
+      transition: filter 0.3s ease;
+    }
+
+    #sky-night-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -4;
+      background: linear-gradient(180deg, #0c2647 0%, #091d38 55%, #040d1b 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #stars-canvas, #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #stars-canvas { z-index: -3; }
+    #snow-canvas { z-index: 6; }
+
+    /* Bosque nevado deslizable en parallax */
+    #forest-container {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 220px;
+      z-index: -2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .forest-layer {
+      position: absolute;
+      bottom: 0;
+      left: -10%;
+      width: 120%;
+      transition: transform 0.1s linear;
+    }
+
+    /* ==========================================
+       2. CAPA DE IMÁGENES TIPO MANCHA DE TINTA
+       ========================================== */
+    #ink-story-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #ink-story-layer.visible {
+      opacity: 1;
+    }
+
+    .ink-blob {
+      position: absolute;
+      width: clamp(270px, 44vw, 520px);
+      aspect-ratio: 3 / 4;
+      opacity: 0;
+      transition: opacity 0.6s ease-out, transform 0.2s ease-out;
+      -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 42%, rgba(0,0,0,0.45) 68%, transparent 94%);
+      mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 42%, rgba(0,0,0,0.45) 68%, transparent 94%);
+      filter: saturate(0.95) contrast(1.06) brightness(0.92);
+    }
+
+    .ink-blob img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Ubicaciones pedidas para las imágenes 4, 5, 7 y 8 */
+    #ink-img-4 { top: 4%; right: -4%; }      /* Superior lateral derecho */
+    #ink-img-8 { top: 26%; left: -5%; }      /* Centro superior lateral izquierdo */
+    #ink-img-7 { top: 52%; right: -4%; }     /* Centro inferior lateral derecho */
+    #ink-img-5 { bottom: 3%; left: -4%; }    /* Inferior lateral izquierdo */
+
+    /* ==========================================
+       3. PANTALLA DEL SOBRE INICIAL
+       ========================================== */
+    #envelope-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(180deg, rgba(167,214,240,0.92) 0%, rgba(45,114,162,0.94) 52%, rgba(8,29,56,0.97) 100%);
+      overflow: hidden;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    #envelope-screen.hidden {
+      opacity: 0;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+
+    /* Imagen 9: Fondo gigante diagonal inferior derecho detrás del sobre */
+    #envelope-bg-art {
+      position: absolute;
+      right: -12%;
+      bottom: -10%;
+      width: clamp(340px, 78vw, 760px);
+      height: clamp(340px, 78vw, 760px);
+      z-index: 0;
+      opacity: 0.42;
+      transform: rotate(-11deg);
+      pointer-events: none;
+      -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 38%, rgba(0,0,0,0.4) 68%, transparent 94%);
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 38%, rgba(0,0,0,0.4) 68%, transparent 94%);
+    }
+
+    #envelope-bg-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 30%;
+    }
+
+    .envelope-title {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      font-size: clamp(1.35rem, 4.5vw, 2rem);
+      font-weight: bold;
+      color: #ffffff;
+      text-shadow: 0 3px 18px rgba(4, 18, 38, 0.8);
+      margin-bottom: 58px;
+      letter-spacing: 0.5px;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 390px);
+      height: 245px;
+    }
+
+    /* Nieve acumulada sobre el borde superior del sobre */
+    .envelope-snow-cap {
+      position: absolute;
+      top: -11px;
+      left: -4px;
+      right: -4px;
+      height: 26px;
+      z-index: 5;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 6px rgba(10, 35, 66, 0.35));
+    }
+
+    /* Imagen 2: Freddy navideño lateral izquierdo + arbolito */
+    .deco-freddy-wrap {
+      position: absolute;
+      left: -18px;
+      top: -66px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .deco-tree {
+      width: 44px;
+      height: 58px;
+      margin-bottom: 2px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45));
+    }
+
+    .deco-freddy {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      /* Elimina el fondo negro visualmente sobre el sobre azul/claro */
+      mix-blend-mode: screen;
+      filter: drop-shadow(0 0 8px rgba(255, 220, 120, 0.45));
+      transform: scale(1.22);
+      transform-origin: bottom center;
+    }
+
+    /* Imagen 3: Personajes caminando sobre el borde derecho */
+    .deco-walkers {
+      position: absolute;
+      right: 10px;
+      top: -62px;
+      width: 118px;
+      height: 74px;
+      object-fit: contain;
+      z-index: 6;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      filter: drop-shadow(0 0 8px rgba(170, 225, 255, 0.45));
+    }
+
+    .envelope-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #e7f5fd 0%, #c6e4f7 55%, #a1cce8 100%);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 22px 55px rgba(3, 15, 34, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56%;
+      background: linear-gradient(180deg, #f3faff 0%, #cde6f8 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 96%);
+      border-bottom: 1px solid rgba(255,255,255,0.6);
+      z-index: 2;
+    }
+
+    /* Imagen 1: Botón de corona */
+    #open-letter-btn {
+      position: relative;
+      z-index: 4;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(6, 28, 56, 0.45), 0 0 22px rgba(160, 220, 255, 0.8);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: pulseSeal 2.4s ease-in-out infinite;
+    }
+
+    #open-letter-btn:hover, #open-letter-btn:active {
+      transform: scale(1.08);
+      box-shadow: 0 12px 32px rgba(6, 28, 56, 0.55), 0 0 32px rgba(255, 244, 194, 0.95);
+    }
+
+    #open-letter-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .envelope-hint {
+      position: relative;
+      z-index: 2;
+      margin-top: 22px;
+      font-size: 0.95rem;
+      color: #e6f6ff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      opacity: 0.92;
+    }
+
+    @keyframes pulseSeal {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* ==========================================
+       4. CONTENIDO DE LA CARTA + EFECTO LUPA
+       ========================================== */
+    #letter-main {
+      position: relative;
+      z-index: 2;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16vh 18px 18vh;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+
+    #letter-main.visible {
+      opacity: 1;
+    }
+
+    .letter-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      border: 1px solid rgba(210, 240, 255, 0.28);
+      border-radius: 22px;
+      padding: clamp(26px, 5vw, 52px);
+      box-shadow: 0 24px 65px rgba(2, 12, 28, 0.58);
+      position: relative;
+      z-index: 2;
+    }
+
+    .letter-heading {
+      text-align: center;
+      font-size: clamp(1.7rem, 5vw, 2.5rem);
+      color: #ffffff;
+      margin-bottom: 28px;
+      text-shadow: 0 0 18px rgba(130, 210, 255, 0.65);
+    }
+
+    /* Efecto lupa dinámico en el centro de la ventana */
+    .zoom-para {
+      font-size: clamp(1.04rem, 2.9vw, 1.18rem);
+      line-height: 1.88;
+      margin-bottom: 26px;
+      color: #ecf8ff;
+      text-align: left;
+      transform-origin: center center;
+      transform: scale(0.97);
+      opacity: 0.78;
+      transition: transform 0.28s ease-out, opacity 0.28s ease-out, text-shadow 0.28s ease-out, background 0.28s ease-out;
+      padding: 10px 14px;
+      border-radius: 14px;
+    }
+
+    .zoom-para.in-lens {
+      transform: scale(1.06);
+      opacity: 1;
+      text-shadow: 0 0 12px rgba(200, 238, 255, 0.4);
+      background: rgba(127, 209, 255, 0.08);
+    }
+
+    .signature {
+      text-align: right;
+      font-style: italic;
+      margin-top: 12px;
+      font-size: 1.15rem;
+      color: var(--star-gold);
+    }
+
+    /* ==========================================
+       5. SECCIÓN FINAL: CORAZÓN DE NIEVE + IMAGEN 6
+       ========================================== */
+    .gift-section {
+      margin-top: 68px;
+      text-align: center;
+      position: relative;
+      z-index: 3;
+      padding-bottom: 20px;
+    }
+
+    .heart-hint {
+      font-size: 1rem;
+      color: #d9f2ff;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .snow-heart-btn {
+      position: relative;
+      z-index: 4;
+      background: none;
+      border: none;
+      cursor: pointer;
+      animation: heartGlow 2.5s ease-in-out infinite;
+      transition: transform 0.25s ease;
+    }
+
+    .snow-heart-btn:hover, .snow-heart-btn:active {
+      transform: scale(1.1);
+    }
+
+    @keyframes heartGlow {
+      0%, 100% { filter: drop-shadow(0 0 14px rgba(175, 230, 255, 0.7)); }
+      50% { filter: drop-shadow(0 0 30px rgba(255, 245, 200, 0.95)); }
+    }
+
+    /* Imagen 6: Extendida de extremo a extremo debajo del corazón */
+    .under-heart-banner {
+      position: relative;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100vw;
+      max-width: 100vw;
+      margin-top: -12px;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.78;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+                          radial-gradient(ellipse 92% 75% at 50% 50%, #000 55%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+                  radial-gradient(ellipse 92% 75% at 50% 50%, #000 55%, transparent 100%);
+      mask-composite: intersect;
+    }
+
+    .under-heart-banner img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    /* ==========================================
+       6. MODAL DEL REGALO
+       ========================================== */
+    #gift-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(4, 14, 30, 0.82);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    #gift-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .gift-box-content {
+      max-width: 460px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(16, 48, 86, 0.96), rgba(7, 23, 46, 0.98));
+      border: 1px solid rgba(190, 232, 255, 0.4);
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.45s ease;
+    }
+
+    #gift-modal.open .gift-box-content {
+      transform: translateY(0) scale(1);
+    }
+
+    .gift-image-slot {
+      width: 100%;
+      border-radius: 16px;
+      margin-bottom: 18px;
+      border: 2px solid rgba(180, 226, 255, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .gift-image-slot img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .gift-quote {
+      font-size: clamp(1.08rem, 3.2vw, 1.24rem);
+      line-height: 1.7;
+      color: var(--star-gold);
+      margin-bottom: 20px;
+      text-shadow: 0 0 14px rgba(255, 244, 194, 0.35);
+    }
+
+    .close-gift-btn {
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      background: rgba(127, 209, 255, 0.22);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+
+    /* Botón de audio flotante */
+    #audio-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.45);
+      background: rgba(9, 32, 62, 0.65);
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: none;
+    }
+    #audio-toggle.visible { display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+
+  <!-- Capas de cielo, estrellas y bosque nevado -->
+  <div id="sky-bg"></div>
+  <div id="sky-night-overlay"></div>
+  <canvas id="stars-canvas"></canvas>
+  <canvas id="snow-canvas"></canvas>
+
+  <div id="forest-container" aria-hidden="true">
+    <!-- Capa lejana de pinos -->
+    <svg class="forest-layer" id="forest-far" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path fill="#10365c" opacity="0.7" d="M0,220 L0,160 L45,115 L85,155 L130,90 L180,150 L235,105 L290,155 L350,82 L410,152 L470,110 L530,158 L600,75 L665,148 L725,102 L785,155 L855,88 L920,150 L985,106 L1045,158 L1115,82 L1175,150 L1240,98 L1300,152 L1370,108 L1440,155 L1440,220 Z"/>
+    </svg>
+    <!-- Capa cercana de pinos con nieve -->
+    <svg class="forest-layer" id="forest-near" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path fill="#07213d" d="M0,220 L0,175 L50,128 L100,175 L155,105 L210,172 L275,120 L340,178 L415,96 L485,172 L555,122 L620,178 L695,92 L765,174 L840,118 L910,176 L980,98 L1050,174 L1125,124 L1195,178 L1270,104 L1340,174 L1440,132 L1440,220 Z"/>
+      <path fill="#d9f2ff" opacity="0.65" d="M135,128 L155,105 L175,128 Q155,122 135,128 Z M395,120 L415,96 L435,120 Q415,114 395,120 Z M675,116 L695,92 L715,116 Q695,110 675,116 Z M960,122 L980,98 L1000,122 Q980,116 960,122 Z M1250,128 L1270,104 L1290,128 Q1270,122 1250,128 Z"/>
+    </svg>
+  </div>
+
+  <!-- Imágenes de fondo con efecto mancha de tinta (4, 5, 7 y 8) -->
+  <div id="ink-story-layer" aria-hidden="true">
+    <div class="ink-blob" id="ink-img-4"><img src="1001528203.jpg" alt="" /></div>
+    <div class="ink-blob" id="ink-img-8"><img src="1001528208.jpg" alt="" /></div>
+    <div class="ink-blob" id="ink-img-7"><img src="1001528207.jpg" alt="" /></div>
+    <div class="ink-blob" id="ink-img-5"><img src="1001528202.jpg" alt="" /></div>
+  </div>
+
+  <!-- Botón flotante de música -->
+  <button id="audio-toggle" aria-label="Pausar o reproducir música">🔔</button>
+
+  <!-- PANTALLA DEL SOBRE INICIAL -->
+  <section id="envelope-screen">
+    <!-- Imagen 9: fondo diagonal grande detrás del sobre -->
+    <div id="envelope-bg-art" aria-hidden="true">
+      <img src="1001528209.jpg" alt="" />
+    </div>
+
+    <h1 class="envelope-title">Feliz Navidad. ¡Abre tu sorpresa!</h1>
+
+    <div class="envelope-wrapper">
+      <!-- Nieve sobre el borde superior del sobre -->
+      <svg class="envelope-snow-cap" viewBox="0 0 400 28" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#f4fbff" d="M0,18 Q25,2 58,14 Q95,0 135,13 Q175,1 215,14 Q255,0 295,13 Q338,2 372,14 Q388,8 400,16 L400,28 L0,28 Z"/>
+      </svg>
+
+      <!-- Imagen 2 + arbolito mediano (lateral izquierdo) -->
+      <div class="deco-freddy-wrap" aria-hidden="true">
+        <svg class="deco-tree" viewBox="0 0 60 80">
+          <rect x="26" y="64" width="8" height="14" fill="#5b3a29" rx="2"/>
+          <polygon points="30,6 8,36 52,36" fill="#1b6b4d"/>
+          <polygon points="30,22 4,54 56,54" fill="#14563d"/>
+          <polygon points="30,36 2,68 58,68" fill="#0f422f"/>
+          <circle cx="30" cy="7" r="4" fill="#ffe885"/>
+          <circle cx="22" cy="40" r="2.8" fill="#ff6b6b"/>
+          <circle cx="38" cy="46" r="2.8" fill="#7fd1ff"/>
+          <circle cx="18" cy="58" r="2.8" fill="#ffe885"/>
+          <circle cx="40" cy="60" r="2.8" fill="#ff6b6b"/>
+        </svg>
+        <img class="deco-freddy" src="1001528204.jpg" alt="" />
+      </div>
+
+      <!-- Imagen 3: personajes caminando borde derecho -->
+      <img class="deco-walkers" src="1001528211.png" alt="" aria-hidden="true" />
+
+      <div class="envelope-box">
+        <div class="envelope-flap"></div>
+        <!-- Imagen 1: botón del sobre -->
+        <button id="open-letter-btn" aria-label="Abrir carta de Navidad">
+          <img src="1001528200.jpg" alt="Abrir sorpresa" />
+        </button>
+      </div>
+    </div>
+
+    <p class="envelope-hint">Toca la corona para abrir tu carta, Nai ✨</p>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL DE LA CARTA -->
+  <main id="letter-main">
+    <article class="letter-card">
+      <h2 class="letter-heading">¡Feliz Navidad, mi Reina!</h2>
+
+      <p class="zoom-para">
+        ¡Feliz Navidad, mi reina! Espero que te guste esta sorpresa, ya habrás visto un adelanto jsjs. Otro año más desde que nos conocimos y charlamos por primera vez, y créeme que no puedo estar más feliz de poder seguir compartiendo este vínculo tan especial contigo.
+      </p>
+
+      <p class="zoom-para">
+        Aunque sé que me he desaparecido por temporadas y en ocasiones divago un poco al responder, quiero que sepas que nunca, pero nunca, dejarás de ser alguien muy especial para mí. No sabes cuántas veces me hiciste reír incluso cuando me pesaba la vista de tanto estrés, o cómo me levantaste el ánimo cuando me sentía vencido. Eres alguien invaluable para mí y siempre lo serás.
+      </p>
+
+      <p class="zoom-para">
+        En esta Navidad quería darte un regalo especial, algo único. Sé que existen atajos para hacer esto más rápido, pero quería hacerlo con mis propias manos: quería que sintieras en cada letra lo mucho que me importas, lo mucho que te quiero, y que detrás de cada mensaje y cada línea de código se refleje el aprecio enorme e irremplazable que te tengo.
+      </p>
+
+      <p class="zoom-para">
+        Quiero que disfrutes, que seas feliz, que rías y que te diviertas. Nunca olvides que mientras tú seas feliz, yo lo seguiré siendo. Te quiero mucho, reina; tal vez no pueda darte un regalo en persona ahora mismo, pero te entrego este obsequio con todo el cariño del mundo.
+      </p>
+
+      <p class="zoom-para">
+        Disfruta tu Navidad y tu Nochebuena, que muy pronto en el futuro llegaré de Santa y bajaré por la chimenea jsj... y si no hay chimenea, por la ventana (solo no saques un bate jsj). Venga, disfrutemos lo que nos queda de año, que se aproximan muchos más; quiero dejarte un recuerdo cada año, un momento al que volver cuando mires al pasado y una motivación para seguir caminando hacia el futuro.
+      </p>
+
+      <p class="zoom-para">
+        Es mucho lo que te quiero decir, y aunque parezca mentira, se hace difícil ordenar tantas cosas a la vez por mensajes. Así que solo esperaré, lo guardaré en silencio, y cuando pueda ver tu rostro, te lo diré todo sin dejar de mirar tus ojos.
+      </p>
+
+      <p class="zoom-para">
+        Bueno, mi reina bella, espero que este regalo te guste. Aquí está, de su servidor, hecho con mucho afecto y cariño. Os quiero un millón, un abrazote virtual y ¡feliz Navidad! jeje.
+      </p>
+
+      <p class="signature">— Con todo mi cariño, tu servidor</p>
+    </article>
+
+    <!-- Sección final: corazón de nieve + imagen 6 de extremo a extremo -->
+    <section class="gift-section">
+      <p class="heart-hint">Toca el corazón de nieve para abrir tu regalo ❄️</p>
+
+      <button class="snow-heart-btn" id="open-gift-btn" aria-label="Abrir regalo final">
+        <svg width="112" height="104" viewBox="0 0 120 110">
+          <defs>
+            <radialGradient id="snowHeartGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="65%" stop-color="#d7f0ff"/>
+              <stop offset="100%" stop-color="#8ecae6"/>
+            </radialGradient>
+          </defs>
+          <path d="M60 98 C20 72, 6 44, 18 24 C29 6, 51 12, 60 28 C69 12, 91 6, 102 24 C114 44, 100 72, 60 98 Z"
+                fill="url(#snowHeartGrad)" stroke="#ffffff" stroke-width="3"/>
+          <circle cx="40" cy="34" r="4" fill="#ffffff" opacity="0.85"/>
+          <circle cx="80" cy="40" r="2.5" fill="#ffffff" opacity="0.8"/>
+          <circle cx="60" cy="60" r="3" fill="#e6f7ff" opacity="0.9"/>
+        </svg>
+      </button>
+
+      <!-- Imagen 6 extendida de extremo a extremo -->
+      <div class="under-heart-banner" aria-hidden="true">
+        <img src="1001528206.jpg" alt="" />
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DEL REGALO -->
+  <div id="gift-modal" role="dialog" aria-modal="true">
+    <div class="gift-box-content">
+      <div class="gift-image-slot" id="gift-image-slot">
+        <img src="1001528235.jpg" alt="Regalo especial para Nai" />
+      </div>
+      <p class="gift-quote">
+        “Nunca lo olvides. Si te sientes sola, recuerda. Compartimos el mismo cielo.”
+      </p>
+      <button class="close-gift-btn" id="close-gift-btn">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // AUDIO: CAMPANITAS SUAVES Y ANIMADAS
+    // ==========================================
+    let audioCtx = null;
+    let musicInterval = null;
+    let musicPlaying = false;
+
+    const bellMelody = [
+      659.25, 659.25, 659.25, 0,
+      659.25, 659.25, 659.25, 0,
+      659.25, 783.99, 523.25, 587.33, 659.25, 0,
+      698.46, 698.46, 698.46, 698.46,
+      698.46, 659.25, 659.25, 659.25,
+      659.25, 587.33, 587.33, 659.25, 587.33, 783.99
+    ];
+    let noteIdx = 0;
+
+    function playBell(freq, duration = 0.65, volume = 0.08) {
+      if (!audioCtx || freq === 0) return;
+      const now = audioCtx.currentTime;
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + duration + 0.05);
+      osc2.stop(now + duration + 0.05);
+    }
+
+    function playGiftChime() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => setTimeout(() => playBell(n, 0.9, 0.11), i * 130));
+    }
+
+    function startMusic() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (musicPlaying) return;
+      musicPlaying = true;
+      musicInterval = setInterval(() => {
+        playBell(bellMelody[noteIdx], 0.58, 0.065);
+        noteIdx = (noteIdx + 1) % bellMelody.length;
+      }, 360);
+      document.getElementById('audio-toggle').textContent = '🔔';
+    }
+
+    function stopMusic() {
+      musicPlaying = false;
+      clearInterval(musicInterval);
+      document.getElementById('audio-toggle').textContent = '🔕';
+    }
+
+    document.getElementById('audio-toggle').addEventListener('click', () => {
+      musicPlaying ? stopMusic() : startMusic();
+    });
+
+    // ==========================================
+    // ABRIR SOBRE Y REGALO
+    // ==========================================
+    const envelopeScreen = document.getElementById('envelope-screen');
+    const letterMain = document.getElementById('letter-main');
+    const inkLayer = document.getElementById('ink-story-layer');
+    const audioToggle = document.getElementById('audio-toggle');
+
+    document.getElementById('open-letter-btn').addEventListener('click', () => {
+      envelopeScreen.classList.add('hidden');
+      letterMain.classList.add('visible');
+      inkLayer.classList.add('visible');
+      audioToggle.classList.add('visible');
+      startMusic();
+      updateScrollEffects();
+    });
+
+    const giftModal = document.getElementById('gift-modal');
+    document.getElementById('open-gift-btn').addEventListener('click', () => {
+      playGiftChime();
+      giftModal.classList.add('open');
+    });
+    document.getElementById('close-gift-btn').addEventListener('click', () => {
+      giftModal.classList.remove('open');
+    });
+    giftModal.addEventListener('click', (e) => {
+      if (e.target === giftModal) giftModal.classList.remove('open');
+    });
+
+    // ==========================================
+    // SCROLL: CIELO, BOSQUE, MANCHAS Y EFECTO LUPA
+    // ==========================================
+    const nightOverlay = document.getElementById('sky-night-overlay');
+    const forestFar = document.getElementById('forest-far');
+    const forestNear = document.getElementById('forest-near');
+    const ink4 = document.getElementById('ink-img-4');
+    const ink8 = document.getElementById('ink-img-8');
+    const ink7 = document.getElementById('ink-img-7');
+    const ink5 = document.getElementById('ink-img-5');
+    const zoomParas = Array.from(document.querySelectorAll('.zoom-para'));
+
+    function updateScrollEffects() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+      // Oscurecer cielo suavemente
+      nightOverlay.style.opacity = (p * 0.85).toFixed(3);
+
+      // Parallax del bosque nevado
+      forestFar.style.transform = `translateY(${p * 18}px) translateX(${p * -14}px)`;
+      forestNear.style.transform = `translateY(${p * 32}px) translateX(${p * 16}px)`;
+
+      // Opacidad suave de las 4 imágenes de fondo (4, 8, 7, 5)
+      ink4.style.opacity = Math.max(0, 0.42 - Math.abs(p - 0.14) * 1.4).toFixed(3);
+      ink8.style.opacity = Math.max(0, 0.42 - Math.abs(p - 0.38) * 1.4).toFixed(3);
+      ink7.style.opacity = Math.max(0, 0.42 - Math.abs(p - 0.64) * 1.4).toFixed(3);
+      ink5.style.opacity = Math.max(0, 0.44 - Math.abs(p - 0.90) * 1.4).toFixed(3);
+
+      ink4.style.transform = `translateY(${(p - 0.14) * -40}px)`;
+      ink8.style.transform = `translateY(${(p - 0.38) * -40}px)`;
+      ink7.style.transform = `translateY(${(p - 0.64) * -40}px)`;
+      ink5.style.transform = `translateY(${(p - 0.90) * -40}px)`;
+
+      // Efecto lupa en el centro de la ventana
+      const centerY = window.innerHeight * 0.5;
+      zoomParas.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const elCenter = rect.top + rect.height * 0.5;
+        const dist = Math.abs(elCenter - centerY);
+        if (dist < window.innerHeight * 0.22) {
+          el.classList.add('in-lens');
+        } else {
+          el.classList.remove('in-lens');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateScrollEffects, { passive: true });
+    window.addEventListener('resize', updateScrollEffects);
+
+    // ==========================================
+    // ESTRELLAS BRILLANTES Y COPOS DE NIEVE
+    // ==========================================
+    const starsCanvas = document.getElementById('stars-canvas');
+    const starsCtx = starsCanvas.getContext('2d');
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+
+    let stars = [];
+    let flakes = [];
+
+    function resizeCanvases() {
+      starsCanvas.width = snowCanvas.width = window.innerWidth;
+      starsCanvas.height = snowCanvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      resizeCanvases();
+      stars = Array.from({ length: 85 }, () => ({
+        x: Math.random() * starsCanvas.width,
+        y: Math.random() * starsCanvas.height * 0.85,
+        r: Math.random() * 1.8 + 0.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.025 + 0.01
+      }));
+
+      flakes = Array.from({ length: 75 }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.8 + 1.0,
+        vy: Math.random() * 1.15 + 0.45,
+        vx: Math.random() * 0.5 - 0.25,
+        alpha: Math.random() * 0.65 + 0.3
+      }));
+    }
+
+    function animate() {
+      // Estrellas
+      starsCtx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+      stars.forEach((s) => {
+        s.phase += s.speed;
+        const a = 0.35 + Math.abs(Math.sin(s.phase)) * 0.65;
+        starsCtx.beginPath();
+        starsCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        starsCtx.fillStyle = `rgba(255, 248, 214, ${a})`;
+        starsCtx.fill();
+      });
+
+      // Nieve
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      flakes.forEach((f) => {
+        f.y += f.vy;
+        f.x += f.vx;
+        if (f.y > snowCanvas.height + 5) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width + 5) f.x = -5;
+        if (f.x < -5) f.x = snowCanvas.width + 5;
+
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(242, 251, 255, ${f.alpha})`;
+        snowCtx.fill();
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+    initParticles();
+    animate();
+  </script>
+</body>
+</html>
