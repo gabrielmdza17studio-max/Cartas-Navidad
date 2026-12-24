@@ -34,14 +34,14 @@
     #sky-day {
       position: fixed;
       inset: 0;
-      z-index: -6;
+      z-index: 0;
       background: linear-gradient(180deg, #7ec8f2 0%, #c8eafc 55%, #f5e6d3 100%);
     }
 
     #sky-sunset {
       position: fixed;
       inset: 0;
-      z-index: -5;
+      z-index: 1;
       background: linear-gradient(180deg, #2b4c7e 0%, #9b4d6e 48%, #e07a5f 82%, #f2cc8f 100%);
       opacity: 0;
       pointer-events: none;
@@ -50,7 +50,7 @@
     #sky-night {
       position: fixed;
       inset: 0;
-      z-index: -4;
+      z-index: 2;
       background: linear-gradient(180deg, #040d1d 0%, #0b2240 58%, #15385c 100%);
       opacity: 0;
       pointer-events: none;
@@ -63,7 +63,7 @@
       height: 100%;
       pointer-events: none;
     }
-    #stars-canvas { z-index: -3; }
+    #stars-canvas { z-index: 3; }
     #snow-canvas { z-index: 12; }
     #confetti-canvas { z-index: 45; }
 
@@ -74,7 +74,7 @@
       left: 0;
       width: 100%;
       height: 245px;
-      z-index: -2;
+      z-index: 0;
       pointer-events: none;
       overflow: hidden;
     }
